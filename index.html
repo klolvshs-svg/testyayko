@@ -559,19 +559,19 @@
             let throwOffsetY = 0;
             let throwSwing = 0;
 
-            if (gelyaThrowAnimStartTime > 0 && now - gelyaThrowAnimStartTime < 420) {
-                const p = (now - gelyaThrowAnimStartTime) / 420;
-                if (p < 0.35) {
-                    const backP = p / 0.35;
-                    throwOffsetX = -Math.cos(aimAngle) * 10 * backP;
-                    throwOffsetY = -Math.sin(aimAngle) * 10 * backP - 6 * backP;
-                    throwSwing = -0.35 * backP;
+            if (gelyaThrowAnimStartTime > 0 && now - gelyaThrowAnimStartTime < 280) {
+                const p = (now - gelyaThrowAnimStartTime) / 280;
+                if (p < 0.3) {
+                    const backP = p / 0.3;
+                    throwOffsetX = -Math.cos(aimAngle) * 12 * backP;
+                    throwOffsetY = -Math.sin(aimAngle) * 12 * backP - 7 * backP;
+                    throwSwing = -0.42 * backP;
                 } else {
-                    const fwdP = (p - 0.35) / 0.65;
+                    const fwdP = (p - 0.3) / 0.7;
                     const snap = Math.sin(fwdP * Math.PI);
-                    throwOffsetX = Math.cos(aimAngle) * 22 * snap;
-                    throwOffsetY = Math.sin(aimAngle) * 22 * snap;
-                    throwSwing = 0.55 * snap;
+                    throwOffsetX = Math.cos(aimAngle) * 28 * snap;
+                    throwOffsetY = Math.sin(aimAngle) * 28 * snap;
+                    throwSwing = 0.65 * snap;
                 }
             }
 
@@ -613,10 +613,39 @@
             ctx.translate(x, y);
             ctx.scale(scale, scale * (flipY ? -1 : 1));
             ctx.rotate(angle);
-            ctx.font = "24px Arial";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText("🖐", 0, 0);
+
+            ctx.fillStyle = "#e62e3d";
+            ctx.strokeStyle = "#7a0c16";
+            ctx.lineWidth = 2;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+
+            // Ладонь
+            ctx.beginPath();
+            ctx.roundRect(-6.5, -3, 13, 11, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            // Пальцы
+            const fingers = [
+                { fx: -6.2, fy: -3, angle: -0.35, len: 6.5, w: 2.6 },
+                { fx: -3.4, fy: -3, angle: -0.08, len: 8.5, w: 2.8 },
+                { fx: 0, fy: -3, angle: 0.02, len: 9.2, w: 2.8 },
+                { fx: 3.4, fy: -3, angle: 0.1, len: 8.2, w: 2.7 },
+                { fx: 6.5, fy: 1.5, angle: 0.75, len: 6.0, w: 2.8 }
+            ];
+
+            fingers.forEach(f => {
+                ctx.save();
+                ctx.translate(f.fx, f.fy);
+                ctx.rotate(f.angle);
+                ctx.beginPath();
+                ctx.roundRect(-f.w / 2, -f.len, f.w, f.len, 1.5);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
             ctx.restore();
         }
 
@@ -641,11 +670,28 @@
             ctx.quadraticCurveTo(pose.rightElbowX, pose.rightElbowY, pose.rightHandX, pose.rightHandY);
             ctx.stroke();
 
-            const handScale = 0.55 + 0.45 * pose.emergeEase;
+            const handScale = 0.6 + 0.45 * pose.emergeEase;
             drawPalmHand(pose.leftHandX, pose.leftHandY, pose.aimAngle + Math.PI / 2 + pose.throwSwing, false, handScale);
             drawPalmHand(pose.rightHandX, pose.rightHandY, pose.aimAngle + Math.PI / 2 - pose.throwSwing, true, handScale);
 
             ctx.restore();
+        }
+
+        function spawnScatterTongues(originX, originY) {
+            const angles = [-0.65, 0, 0.65];
+            angles.forEach((spreadAngle, idx) => {
+                const speed = 3.2 + (idx % 2) * 0.7;
+                items.push({
+                    x: Math.max(24, Math.min(W - 24, originX + (idx - 1) * 14)),
+                    y: Math.max(24, Math.min(H - 60, originY)),
+                    vx: Math.sin(spreadAngle) * speed,
+                    vy: 2.8 + Math.cos(spreadAngle) * 1.2,
+                    speed: 3.4,
+                    rotation: (idx - 1) * 0.25,
+                    rotationSpeed: (idx - 1) * 0.05,
+                    type: "gelya_mini_tongue"
+                });
+            });
         }
 
         function drawSingleItem(item) {
@@ -741,6 +787,17 @@
             }
             else if (item.type === "gelya_18_plus") drawCrossed18Plus(item.x, item.y, 34);
             else if (item.type === "gelya_tongue") ctx.fillText("👅", item.x, item.y);
+            else if (item.type === "gelya_mini_tongue") {
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                item.rotation = (item.rotation || 0) + (item.rotationSpeed || 0);
+                ctx.rotate(item.rotation);
+                ctx.font = "20px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("👅", 0, 0);
+                ctx.restore();
+            }
             else if (item.type === "snow") ctx.fillText("❄️", item.x, item.y);
             else if (item.type === "egg20") ctx.fillText("🥚", item.x, item.y);
             else if (item.type === "boss_fist") ctx.fillText("✊", item.x, item.y);
@@ -940,26 +997,26 @@
                     bossSpeedX *= -1;
                 }
 
-                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 и >= 800 достаёт руки и кидает кровавые капли в яйцо
+                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 и >= 800 достаёт руки и быстро кидает кровавые капли прямо в яйцо
                 if (currentBoss === "gelya" && bossHp < 900 && bossHp >= 800) {
                     if (gelyaArmPhaseStartTime === 0) {
                         gelyaArmPhaseStartTime = now;
-                        lastGelyaArmShotTime = now - 2500;
+                        lastGelyaArmShotTime = now - 2800;
                     }
                     const emergeElapsed = now - gelyaArmPhaseStartTime;
-                    if (emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 1150) {
+                    if (emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 680) {
                         lastGelyaArmShotTime = now;
                         gelyaThrowAnimStartTime = now;
                         const pose = getGelyaHandPositions(bossX, bossY, now);
                         const shotOrigins = [
-                            { x: pose.leftHandX, y: pose.leftHandY, rotSpeed: -0.14 },
-                            { x: pose.rightHandX, y: pose.rightHandY, rotSpeed: 0.14 }
+                            { x: pose.leftHandX, y: pose.leftHandY, rotSpeed: -0.18 },
+                            { x: pose.rightHandX, y: pose.rightHandY, rotSpeed: 0.18 }
                         ];
                         shotOrigins.forEach(origin => {
                             const dx = player.x - origin.x;
                             const dy = player.y - origin.y;
                             const len = Math.hypot(dx, dy) || 1;
-                            const shotSpeed = 6.5;
+                            const shotSpeed = 10.5;
                             items.push({
                                 x: origin.x,
                                 y: origin.y,
@@ -1715,6 +1772,14 @@
                         continue;
                     }
 
+                    if (item.type === "gelya_mini_tongue") {
+                        if (currentBoss === "gelya" && bossState === "active") {
+                            bossHp = Math.min(bossMaxHp, bossHp + 5);
+                        }
+                        items.splice(i, 1);
+                        continue;
+                    }
+
                     if (item.type === "boss_fist") {
                         flyingFists.push({ x: player.x, y: player.y, speed: 13 });
                         items.splice(i, 1);
@@ -1810,7 +1875,11 @@
                 }
 
                 if (item.y > H + 40 || item.y < -80 || item.x < -100 || item.x > W + 100) {
-                    if (bossState !== "victory" && ((item.type === "sword" && item.subType !== "corner_sword") || item.type === "blood")) {
+                    if (item.type === "blood" && item.subType === "gelya_arm_blood" && bossState === "active" && currentBoss === "gelya") {
+                        const scatterX = Math.max(30, Math.min(W - 30, item.x));
+                        const scatterY = Math.max(40, Math.min(H - 90, item.y));
+                        spawnScatterTongues(scatterX, scatterY);
+                    } else if (bossState !== "victory" && ((item.type === "sword" && item.subType !== "corner_sword") || item.type === "blood")) {
                         mlEarned += 0.015; 
                     }
                     items.splice(i, 1);
