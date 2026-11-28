@@ -299,7 +299,10 @@
         let gelyaBossEntranceTimer = 0;
         let gelyaFourDropsSpawned = false;
         let gelyaShakeUntil = 0;
+        let gelyaArmsDeployed = false;
         let gelyaArmPhaseStartTime = 0;
+        let gelyaHealRecoveryAt = 0;
+        let gelyaRetractStartTime = 0;
         let lastGelyaArmShotTime = 0;
         let gelyaThrowAnimStartTime = 0;
         let flyingGelya18Plus = [];
@@ -421,7 +424,10 @@
             gelyaBossEntranceTimer = 0;
             gelyaFourDropsSpawned = false;
             gelyaShakeUntil = 0;
+            gelyaArmsDeployed = false;
             gelyaArmPhaseStartTime = 0;
+            gelyaHealRecoveryAt = 0;
+            gelyaRetractStartTime = 0;
             lastGelyaArmShotTime = 0;
             gelyaThrowAnimStartTime = 0;
             flyingGelya18Plus = [];
@@ -545,12 +551,38 @@
             ctx.restore();
         }
 
-        function getGelyaHandPositions(drawBossX, drawBossY, now) {
+        function getGelyaArmExtension(now) {
             const emergeDuration = 3500;
-            const emergeRaw = gelyaArmPhaseStartTime > 0
-                ? Math.min(1, Math.max(0, (now - gelyaArmPhaseStartTime) / emergeDuration))
-                : 1;
-            const emergeEase = 1 - Math.pow(1 - emergeRaw, 3);
+            const retractDuration = 1200;
+
+            if (gelyaRetractStartTime > 0) {
+                const p = Math.min(1, Math.max(0, (now - gelyaRetractStartTime) / retractDuration));
+                const ease = 1 - Math.pow(1 - p, 3);
+                const ext = Math.max(0, 1 - ease);
+                if (p >= 1) {
+                    gelyaArmsDeployed = false;
+                    gelyaArmPhaseStartTime = 0;
+                    gelyaHealRecoveryAt = 0;
+                    gelyaRetractStartTime = 0;
+                    gelyaThrowAnimStartTime = 0;
+                }
+                return ext;
+            }
+
+            if (gelyaArmsDeployed && gelyaArmPhaseStartTime > 0) {
+                const p = Math.min(1, Math.max(0, (now - gelyaArmPhaseStartTime) / emergeDuration));
+                return 1 - Math.pow(1 - p, 3);
+            }
+
+            return 0;
+        }
+
+        function isGelyaArmsVisible(now) {
+            return currentBoss === "gelya" && bossState === "active" && (gelyaArmsDeployed || gelyaRetractStartTime > 0) && getGelyaArmExtension(now) > 0.01;
+        }
+
+        function getGelyaHandPositions(drawBossX, drawBossY, now) {
+            const emergeEase = getGelyaArmExtension(now);
 
             const wave = Math.sin(now * 0.011) * 4.5 * emergeEase;
             const aimAngle = Math.atan2(player.y - (drawBossY + 24), player.x - drawBossX);
@@ -579,15 +611,15 @@
             const leftShoulderY = drawBossY + 4;
             const leftElbowX = drawBossX - (10 + 28 * emergeEase);
             const leftElbowY = drawBossY + 6 + (10 + wave * 0.5) * emergeEase;
-            const leftHandX = drawBossX - (16 + 38 * emergeEase) + throwOffsetX;
-            const leftHandY = drawBossY + 8 + (24 + wave) * emergeEase + throwOffsetY;
+            const leftHandX = drawBossX - (16 + 38 * emergeEase) + throwOffsetX * emergeEase;
+            const leftHandY = drawBossY + 8 + (24 + wave) * emergeEase + throwOffsetY * emergeEase;
 
             const rightShoulderX = drawBossX + 22;
             const rightShoulderY = drawBossY + 4;
             const rightElbowX = drawBossX + (10 + 28 * emergeEase);
             const rightElbowY = drawBossY + 6 + (10 - wave * 0.5) * emergeEase;
-            const rightHandX = drawBossX + (16 + 38 * emergeEase) + throwOffsetX;
-            const rightHandY = drawBossY + 8 + (24 - wave) * emergeEase + throwOffsetY;
+            const rightHandX = drawBossX + (16 + 38 * emergeEase) + throwOffsetX * emergeEase;
+            const rightHandY = drawBossY + 8 + (24 - wave) * emergeEase + throwOffsetY * emergeEase;
 
             return {
                 emergeEase,
@@ -678,17 +710,17 @@
         }
 
         function spawnScatterTongues(originX, originY) {
-            const angles = [-0.65, 0, 0.65];
-            angles.forEach((spreadAngle, idx) => {
-                const speed = 3.2 + (idx % 2) * 0.7;
+            const offsets = [-34, -17, 0, 17, 34];
+            offsets.forEach((dx, idx) => {
+                const speed = 2.6 + (idx % 2) * 0.55;
                 items.push({
-                    x: Math.max(24, Math.min(W - 24, originX + (idx - 1) * 14)),
+                    x: Math.max(24, Math.min(W - 24, originX + dx)),
                     y: Math.max(24, Math.min(H - 60, originY)),
-                    vx: Math.sin(spreadAngle) * speed,
-                    vy: 2.8 + Math.cos(spreadAngle) * 1.2,
-                    speed: 3.4,
-                    rotation: (idx - 1) * 0.25,
-                    rotationSpeed: (idx - 1) * 0.05,
+                    vx: dx * 0.035,
+                    vy: speed,
+                    speed: speed,
+                    rotation: dx * 0.012,
+                    rotationSpeed: (idx - 2) * 0.035,
                     type: "gelya_mini_tongue"
                 });
             });
@@ -953,7 +985,10 @@
                     introTimer = now;
                     gelyaBossEntranceTimer = 0;
                     gelyaFourDropsSpawned = false;
+                    gelyaArmsDeployed = false;
                     gelyaArmPhaseStartTime = 0;
+                    gelyaHealRecoveryAt = 0;
+                    gelyaRetractStartTime = 0;
                     lastGelyaArmShotTime = 0;
                     gelyaThrowAnimStartTime = 0;
                     bossMaxHp = 1000;
@@ -997,14 +1032,26 @@
                     bossSpeedX *= -1;
                 }
 
-                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 и >= 800 достаёт руки и быстро кидает кровавые капли прямо в яйцо
-                if (currentBoss === "gelya" && bossHp < 900 && bossHp >= 800) {
-                    if (gelyaArmPhaseStartTime === 0) {
-                        gelyaArmPhaseStartTime = now;
-                        lastGelyaArmShotTime = now - 2800;
+                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 вытягивает руки и кидает капли, взрывающиеся на полпути в языки; при возврате >= 900 руки убираются через 10 сек с плавным втягиванием
+                if (currentBoss === "gelya") {
+                    if (bossHp < 900) {
+                        gelyaHealRecoveryAt = 0;
+                        gelyaRetractStartTime = 0;
+                        if (!gelyaArmsDeployed) {
+                            gelyaArmsDeployed = true;
+                            gelyaArmPhaseStartTime = now;
+                            lastGelyaArmShotTime = now - 2800;
+                        }
+                    } else if (gelyaArmsDeployed) {
+                        if (gelyaHealRecoveryAt === 0) {
+                            gelyaHealRecoveryAt = now;
+                        } else if (now - gelyaHealRecoveryAt >= 10000 && gelyaRetractStartTime === 0) {
+                            gelyaRetractStartTime = now;
+                        }
                     }
-                    const emergeElapsed = now - gelyaArmPhaseStartTime;
-                    if (emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 680) {
+
+                    const emergeElapsed = gelyaArmPhaseStartTime > 0 ? (now - gelyaArmPhaseStartTime) : 0;
+                    if (gelyaArmsDeployed && gelyaRetractStartTime === 0 && emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 850) {
                         lastGelyaArmShotTime = now;
                         gelyaThrowAnimStartTime = now;
                         const pose = getGelyaHandPositions(bossX, bossY, now);
@@ -1015,13 +1062,16 @@
                         shotOrigins.forEach(origin => {
                             const dx = player.x - origin.x;
                             const dy = player.y - origin.y;
-                            const len = Math.hypot(dx, dy) || 1;
-                            const shotSpeed = 10.5;
+                            const distToTarget = Math.hypot(dx, dy) || 1;
+                            const shotSpeed = 8.5;
                             items.push({
                                 x: origin.x,
                                 y: origin.y,
-                                vx: (dx / len) * shotSpeed,
-                                vy: (dy / len) * shotSpeed,
+                                startX: origin.x,
+                                startY: origin.y,
+                                targetDist: distToTarget * 0.5,
+                                vx: (dx / distToTarget) * shotSpeed,
+                                vy: (dy / distToTarget) * shotSpeed,
                                 speed: shotSpeed,
                                 rotation: Math.random() * Math.PI * 2,
                                 rotationSpeed: origin.rotSpeed,
@@ -1030,9 +1080,6 @@
                             });
                         });
                     }
-                } else {
-                    gelyaArmPhaseStartTime = 0;
-                    gelyaThrowAnimStartTime = 0;
                 }
 
                 // ЭКСКЛЮЗИВ ДАШИ
@@ -1692,6 +1739,14 @@
                     } else if (item.subType === "gelya_arm_blood") {
                         item.x += (item.vx || 0);
                         item.y += (item.vy || 0);
+                        const traveled = Math.hypot(item.x - (item.startX || item.x), item.y - (item.startY || item.y));
+                        if (traveled >= (item.targetDist || 150)) {
+                            const scatterX = Math.max(30, Math.min(W - 30, item.x));
+                            const scatterY = Math.max(40, Math.min(H - 120, item.y));
+                            spawnScatterTongues(scatterX, scatterY);
+                            items.splice(i, 1);
+                            continue;
+                        }
                     } else {
                         item.y += (item.speed || item.vy || 4);
                         if (item.vx) item.x += item.vx;
@@ -1875,11 +1930,7 @@
                 }
 
                 if (item.y > H + 40 || item.y < -80 || item.x < -100 || item.x > W + 100) {
-                    if (item.type === "blood" && item.subType === "gelya_arm_blood" && bossState === "active" && currentBoss === "gelya") {
-                        const scatterX = Math.max(30, Math.min(W - 30, item.x));
-                        const scatterY = Math.max(40, Math.min(H - 90, item.y));
-                        spawnScatterTongues(scatterX, scatterY);
-                    } else if (bossState !== "victory" && ((item.type === "sword" && item.subType !== "corner_sword") || item.type === "blood")) {
+                    if (bossState !== "victory" && ((item.type === "sword" && item.subType !== "corner_sword") || item.type === "blood")) {
                         mlEarned += 0.015; 
                     }
                     items.splice(i, 1);
@@ -1899,7 +1950,7 @@
                 let drawBossX = bossX + shakeOffsetX;
                 let drawBossY = bossY + shakeOffsetY;
 
-                if (currentBoss === "gelya" && bossHp < 900 && bossHp >= 800) {
+                if (isGelyaArmsVisible(now)) {
                     drawGelyaArms(drawBossX, drawBossY, now);
                 }
 
