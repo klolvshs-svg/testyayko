@@ -299,7 +299,9 @@
         let gelyaBossEntranceTimer = 0;
         let gelyaFourDropsSpawned = false;
         let gelyaShakeUntil = 0;
+        let gelyaArmPhaseStartTime = 0;
         let lastGelyaArmShotTime = 0;
+        let gelyaThrowAnimStartTime = 0;
         let flyingGelya18Plus = [];
         let flyingGelyaTongues = [];
         let victoryTimer = 0;
@@ -419,7 +421,9 @@
             gelyaBossEntranceTimer = 0;
             gelyaFourDropsSpawned = false;
             gelyaShakeUntil = 0;
+            gelyaArmPhaseStartTime = 0;
             lastGelyaArmShotTime = 0;
+            gelyaThrowAnimStartTime = 0;
             flyingGelya18Plus = [];
             flyingGelyaTongues = [];
             activeWaterStreams = [];
@@ -541,48 +545,105 @@
             ctx.restore();
         }
 
-        function drawGelyaArms(drawBossX, drawBossY, now) {
-            const wave = Math.sin(now * 0.012) * 5;
+        function getGelyaHandPositions(drawBossX, drawBossY, now) {
+            const emergeDuration = 3500;
+            const emergeRaw = gelyaArmPhaseStartTime > 0
+                ? Math.min(1, Math.max(0, (now - gelyaArmPhaseStartTime) / emergeDuration))
+                : 1;
+            const emergeEase = 1 - Math.pow(1 - emergeRaw, 3);
+
+            const wave = Math.sin(now * 0.011) * 4.5 * emergeEase;
+            const aimAngle = Math.atan2(player.y - (drawBossY + 24), player.x - drawBossX);
+
+            let throwOffsetX = 0;
+            let throwOffsetY = 0;
+            let throwSwing = 0;
+
+            if (gelyaThrowAnimStartTime > 0 && now - gelyaThrowAnimStartTime < 420) {
+                const p = (now - gelyaThrowAnimStartTime) / 420;
+                if (p < 0.35) {
+                    const backP = p / 0.35;
+                    throwOffsetX = -Math.cos(aimAngle) * 10 * backP;
+                    throwOffsetY = -Math.sin(aimAngle) * 10 * backP - 6 * backP;
+                    throwSwing = -0.35 * backP;
+                } else {
+                    const fwdP = (p - 0.35) / 0.65;
+                    const snap = Math.sin(fwdP * Math.PI);
+                    throwOffsetX = Math.cos(aimAngle) * 22 * snap;
+                    throwOffsetY = Math.sin(aimAngle) * 22 * snap;
+                    throwSwing = 0.55 * snap;
+                }
+            }
+
+            const leftShoulderX = drawBossX - 22;
+            const leftShoulderY = drawBossY + 4;
+            const leftElbowX = drawBossX - (10 + 28 * emergeEase);
+            const leftElbowY = drawBossY + 6 + (10 + wave * 0.5) * emergeEase;
+            const leftHandX = drawBossX - (16 + 38 * emergeEase) + throwOffsetX;
+            const leftHandY = drawBossY + 8 + (24 + wave) * emergeEase + throwOffsetY;
+
+            const rightShoulderX = drawBossX + 22;
+            const rightShoulderY = drawBossY + 4;
+            const rightElbowX = drawBossX + (10 + 28 * emergeEase);
+            const rightElbowY = drawBossY + 6 + (10 - wave * 0.5) * emergeEase;
+            const rightHandX = drawBossX + (16 + 38 * emergeEase) + throwOffsetX;
+            const rightHandY = drawBossY + 8 + (24 - wave) * emergeEase + throwOffsetY;
+
+            return {
+                emergeEase,
+                aimAngle,
+                throwSwing,
+                leftShoulderX,
+                leftShoulderY,
+                leftElbowX,
+                leftElbowY,
+                leftHandX,
+                leftHandY,
+                rightShoulderX,
+                rightShoulderY,
+                rightElbowX,
+                rightElbowY,
+                rightHandX,
+                rightHandY
+            };
+        }
+
+        function drawPalmHand(x, y, angle, flipY, scale) {
             ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale * (flipY ? -1 : 1));
+            ctx.rotate(angle);
+            ctx.font = "24px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("🖐", 0, 0);
+            ctx.restore();
+        }
+
+        function drawGelyaArms(drawBossX, drawBossY, now) {
+            const pose = getGelyaHandPositions(drawBossX, drawBossY, now);
+            if (pose.emergeEase <= 0.02) return;
+
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, pose.emergeEase * 1.25);
             ctx.strokeStyle = "#d92638";
-            ctx.fillStyle = "#e63946";
-            ctx.lineWidth = 7;
+            ctx.lineWidth = 7 * (0.65 + 0.35 * pose.emergeEase);
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            // Левая рука из бока босса
-            const leftShoulderX = drawBossX - 24;
-            const leftShoulderY = drawBossY + 4;
-            const leftElbowX = drawBossX - 42;
-            const leftElbowY = drawBossY + 14 + wave * 0.5;
-            const leftHandX = drawBossX - 54;
-            const leftHandY = drawBossY + 26 + wave;
-
             ctx.beginPath();
-            ctx.moveTo(leftShoulderX, leftShoulderY);
-            ctx.quadraticCurveTo(leftElbowX, leftElbowY, leftHandX, leftHandY);
+            ctx.moveTo(pose.leftShoulderX, pose.leftShoulderY);
+            ctx.quadraticCurveTo(pose.leftElbowX, pose.leftElbowY, pose.leftHandX, pose.leftHandY);
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.arc(leftHandX, leftHandY, 6.5, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Правая рука из бока босса
-            const rightShoulderX = drawBossX + 24;
-            const rightShoulderY = drawBossY + 4;
-            const rightElbowX = drawBossX + 42;
-            const rightElbowY = drawBossY + 14 - wave * 0.5;
-            const rightHandX = drawBossX + 54;
-            const rightHandY = drawBossY + 26 - wave;
-
-            ctx.beginPath();
-            ctx.moveTo(rightShoulderX, rightShoulderY);
-            ctx.quadraticCurveTo(rightElbowX, rightElbowY, rightHandX, rightHandY);
+            ctx.moveTo(pose.rightShoulderX, pose.rightShoulderY);
+            ctx.quadraticCurveTo(pose.rightElbowX, pose.rightElbowY, pose.rightHandX, pose.rightHandY);
             ctx.stroke();
 
-            ctx.beginPath();
-            ctx.arc(rightHandX, rightHandY, 6.5, 0, Math.PI * 2);
-            ctx.fill();
+            const handScale = 0.55 + 0.45 * pose.emergeEase;
+            drawPalmHand(pose.leftHandX, pose.leftHandY, pose.aimAngle + Math.PI / 2 + pose.throwSwing, false, handScale);
+            drawPalmHand(pose.rightHandX, pose.rightHandY, pose.aimAngle + Math.PI / 2 - pose.throwSwing, true, handScale);
 
             ctx.restore();
         }
@@ -835,7 +896,9 @@
                     introTimer = now;
                     gelyaBossEntranceTimer = 0;
                     gelyaFourDropsSpawned = false;
+                    gelyaArmPhaseStartTime = 0;
                     lastGelyaArmShotTime = 0;
+                    gelyaThrowAnimStartTime = 0;
                     bossMaxHp = 1000;
                     bossHp = 1000;
                     bossX = W / 2;
@@ -877,20 +940,26 @@
                     bossSpeedX *= -1;
                 }
 
-                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 и >= 800 достаёт руки и стреляет кровавыми каплями в яйцо
+                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 и >= 800 достаёт руки и кидает кровавые капли в яйцо
                 if (currentBoss === "gelya" && bossHp < 900 && bossHp >= 800) {
-                    if (now - lastGelyaArmShotTime >= 900) {
+                    if (gelyaArmPhaseStartTime === 0) {
+                        gelyaArmPhaseStartTime = now;
+                        lastGelyaArmShotTime = now - 2500;
+                    }
+                    const emergeElapsed = now - gelyaArmPhaseStartTime;
+                    if (emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 1150) {
                         lastGelyaArmShotTime = now;
-                        const wave = Math.sin(now * 0.012) * 5;
+                        gelyaThrowAnimStartTime = now;
+                        const pose = getGelyaHandPositions(bossX, bossY, now);
                         const shotOrigins = [
-                            { x: bossX - 54, y: bossY + 26 + wave },
-                            { x: bossX + 54, y: bossY + 26 - wave }
+                            { x: pose.leftHandX, y: pose.leftHandY, rotSpeed: -0.14 },
+                            { x: pose.rightHandX, y: pose.rightHandY, rotSpeed: 0.14 }
                         ];
-                        shotOrigins.forEach((origin, idx) => {
+                        shotOrigins.forEach(origin => {
                             const dx = player.x - origin.x;
                             const dy = player.y - origin.y;
                             const len = Math.hypot(dx, dy) || 1;
-                            const shotSpeed = 6.2;
+                            const shotSpeed = 6.5;
                             items.push({
                                 x: origin.x,
                                 y: origin.y,
@@ -898,12 +967,15 @@
                                 vy: (dy / len) * shotSpeed,
                                 speed: shotSpeed,
                                 rotation: Math.random() * Math.PI * 2,
-                                rotationSpeed: idx === 0 ? -0.12 : 0.12,
+                                rotationSpeed: origin.rotSpeed,
                                 type: "blood",
                                 subType: "gelya_arm_blood"
                             });
                         });
                     }
+                } else {
+                    gelyaArmPhaseStartTime = 0;
+                    gelyaThrowAnimStartTime = 0;
                 }
 
                 // ЭКСКЛЮЗИВ ДАШИ
