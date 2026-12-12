@@ -774,17 +774,17 @@
             else if (item.type === "rascheska") {
                 ctx.save();
                 ctx.translate(item.x, item.y);
-                item.rotation = (item.rotation || 0) + (item.rotationSpeed || 0.12);
+                item.rotation = (item.rotation || 0) + (item.rotationSpeed || 0.045);
                 ctx.rotate(item.rotation);
                 if (rascheskaImg.complete && rascheskaImg.naturalWidth !== 0) {
                     let imgAspect = rascheskaImg.naturalWidth / rascheskaImg.naturalHeight;
-                    let drawH = 38;
+                    let drawH = 53;
                     let drawW = drawH * imgAspect;
                     ctx.drawImage(rascheskaImg, Math.round(-drawW / 2), Math.round(-drawH / 2), drawW, drawH);
                 } else {
-                    ctx.font = "32px Arial";
+                    ctx.font = "45px Arial";
                     ctx.textAlign = "center";
-                    ctx.fillText("🪮", 0, 10);
+                    ctx.fillText("🪮", 0, 14);
                 }
                 ctx.restore();
             }
@@ -1621,15 +1621,19 @@
                     if ((type === "blood" || type === "drop1") && Math.random() < 0.55) {
                         dropRotSpeed = (Math.random() < 0.5 ? -1 : 1) * (0.04 + Math.random() * 0.07);
                     } else if (type === "rascheska") {
-                        dropRotSpeed = (Math.random() < 0.5 ? -1 : 1) * (0.10 + Math.random() * 0.08);
+                        dropRotSpeed = (Math.random() < 0.5 ? -1 : 1) * (0.03 + Math.random() * 0.03);
                     }
+
+                    let fallSpeed = (type === "rascheska")
+                        ? (6.5 + Math.random() * 3.5) * speedMultiplier
+                        : (4 + Math.random() * 3) * speedMultiplier;
 
                     items.push({
                         x: Math.random() * (W - 60) + 30,
                         y: -30,
                         vx: 0,
-                        vy: 4 + Math.random() * 3,
-                        speed: (4 + Math.random() * 3) * speedMultiplier,
+                        vy: fallSpeed,
+                        speed: fallSpeed,
                         rotation: dropRotSpeed ? Math.random() * Math.PI * 2 : 0,
                         rotationSpeed: dropRotSpeed,
                         type: type,
