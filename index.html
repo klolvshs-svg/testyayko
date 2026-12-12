@@ -351,6 +351,9 @@
         const bombImg = new Image();
         bombImg.src = "item/batyabomb.png";
 
+        const rascheskaImg = new Image();
+        rascheskaImg.src = "item/rascheska.png";
+
         let items = [];
         let spawnTimer = 0;
 
@@ -586,54 +589,45 @@
 
             const wave = Math.sin(now * 0.011) * 4.5 * emergeEase;
             const aimAngle = Math.atan2(player.y - (drawBossY + 24), player.x - drawBossX);
-            const perpAngle = aimAngle + Math.PI / 2;
 
             let throwOffsetX = 0;
             let throwOffsetY = 0;
-            let elbowArchX = 0;
-            let elbowArchY = 0;
-            let throwWhip = 0;
+            let throwSwing = 0;
 
-            if (gelyaThrowAnimStartTime > 0 && now - gelyaThrowAnimStartTime < 340) {
-                const p = (now - gelyaThrowAnimStartTime) / 340;
-                if (p < 0.34) {
-                    const backP = p / 0.34;
-                    const backEase = backP * backP * (3 - 2 * backP);
-                    throwOffsetX = -Math.cos(aimAngle) * 18 * backEase + Math.cos(perpAngle) * 6 * backEase;
-                    throwOffsetY = -Math.sin(aimAngle) * 18 * backEase - 10 * backEase;
-                    elbowArchX = -Math.cos(aimAngle) * 10 * backEase;
-                    elbowArchY = -Math.sin(aimAngle) * 10 * backEase - 8 * backEase;
-                    throwWhip = -0.68 * backEase;
+            if (gelyaThrowAnimStartTime > 0 && now - gelyaThrowAnimStartTime < 280) {
+                const p = (now - gelyaThrowAnimStartTime) / 280;
+                if (p < 0.3) {
+                    const backP = p / 0.3;
+                    throwOffsetX = -Math.cos(aimAngle) * 12 * backP;
+                    throwOffsetY = -Math.sin(aimAngle) * 12 * backP - 7 * backP;
+                    throwSwing = -0.42 * backP;
                 } else {
-                    const fwdP = (p - 0.34) / 0.66;
-                    const snapOut = Math.sin(fwdP * Math.PI);
-                    const followThrough = Math.pow(fwdP, 1.5) * 0.45;
-                    throwOffsetX = Math.cos(aimAngle) * 34 * snapOut;
-                    throwOffsetY = Math.sin(aimAngle) * 34 * snapOut;
-                    elbowArchX = Math.cos(aimAngle) * 14 * snapOut + Math.cos(perpAngle) * 5 * snapOut;
-                    elbowArchY = Math.sin(aimAngle) * 14 * snapOut - 6 * snapOut;
-                    throwWhip = 0.92 * snapOut - followThrough;
+                    const fwdP = (p - 0.3) / 0.7;
+                    const snap = Math.sin(fwdP * Math.PI);
+                    throwOffsetX = Math.cos(aimAngle) * 28 * snap;
+                    throwOffsetY = Math.sin(aimAngle) * 28 * snap;
+                    throwSwing = 0.65 * snap;
                 }
             }
 
             const leftShoulderX = drawBossX - 22;
             const leftShoulderY = drawBossY + 4;
-            const leftElbowX = drawBossX - (10 + 28 * emergeEase) + elbowArchX * emergeEase;
-            const leftElbowY = drawBossY + 6 + (10 + wave * 0.5) * emergeEase + elbowArchY * emergeEase;
+            const leftElbowX = drawBossX - (10 + 28 * emergeEase);
+            const leftElbowY = drawBossY + 6 + (10 + wave * 0.5) * emergeEase;
             const leftHandX = drawBossX - (16 + 38 * emergeEase) + throwOffsetX * emergeEase;
             const leftHandY = drawBossY + 8 + (24 + wave) * emergeEase + throwOffsetY * emergeEase;
 
             const rightShoulderX = drawBossX + 22;
             const rightShoulderY = drawBossY + 4;
-            const rightElbowX = drawBossX + (10 + 28 * emergeEase) - elbowArchX * emergeEase;
-            const rightElbowY = drawBossY + 6 + (10 - wave * 0.5) * emergeEase + elbowArchY * emergeEase;
+            const rightElbowX = drawBossX + (10 + 28 * emergeEase);
+            const rightElbowY = drawBossY + 6 + (10 - wave * 0.5) * emergeEase;
             const rightHandX = drawBossX + (16 + 38 * emergeEase) + throwOffsetX * emergeEase;
             const rightHandY = drawBossY + 8 + (24 - wave) * emergeEase + throwOffsetY * emergeEase;
 
             return {
                 emergeEase,
                 aimAngle,
-                throwWhip,
+                throwSwing,
                 leftShoulderX,
                 leftShoulderY,
                 leftElbowX,
@@ -661,19 +655,19 @@
             ctx.lineJoin = "round";
             ctx.lineCap = "round";
 
-            // Ровная ладонь
+            // Ладонь
             ctx.beginPath();
-            ctx.roundRect(-6.2, -3, 12.4, 10.5, 3.2);
+            ctx.roundRect(-6.5, -3, 13, 11, 4);
             ctx.fill();
             ctx.stroke();
 
-            // Пальцы расположены ровно с лёгким естественным веером
+            // Пальцы
             const fingers = [
-                { fx: -4.8, fy: -3, angle: -0.14, len: 7.5, w: 2.5 },
-                { fx: -2.4, fy: -3, angle: -0.05, len: 8.8, w: 2.6 },
-                { fx: 0, fy: -3, angle: 0.0, len: 9.2, w: 2.6 },
-                { fx: 2.4, fy: -3, angle: 0.05, len: 8.6, w: 2.6 },
-                { fx: 4.8, fy: -3, angle: 0.14, len: 7.2, w: 2.5 }
+                { fx: -6.2, fy: -3, angle: -0.35, len: 6.5, w: 2.6 },
+                { fx: -3.4, fy: -3, angle: -0.08, len: 8.5, w: 2.8 },
+                { fx: 0, fy: -3, angle: 0.02, len: 9.2, w: 2.8 },
+                { fx: 3.4, fy: -3, angle: 0.1, len: 8.2, w: 2.7 },
+                { fx: 6.5, fy: 1.5, angle: 0.75, len: 6.0, w: 2.8 }
             ];
 
             fingers.forEach(f => {
@@ -681,7 +675,7 @@
                 ctx.translate(f.fx, f.fy);
                 ctx.rotate(f.angle);
                 ctx.beginPath();
-                ctx.roundRect(-f.w / 2, -f.len, f.w, f.len, 1.4);
+                ctx.roundRect(-f.w / 2, -f.len, f.w, f.len, 1.5);
                 ctx.fill();
                 ctx.stroke();
                 ctx.restore();
@@ -712,8 +706,8 @@
             ctx.stroke();
 
             const handScale = 0.6 + 0.45 * pose.emergeEase;
-            drawPalmHand(pose.leftHandX, pose.leftHandY, pose.aimAngle + Math.PI / 2 + pose.throwWhip, false, handScale);
-            drawPalmHand(pose.rightHandX, pose.rightHandY, pose.aimAngle + Math.PI / 2 - pose.throwWhip, true, handScale);
+            drawPalmHand(pose.leftHandX, pose.leftHandY, pose.aimAngle + Math.PI / 2 + pose.throwSwing, false, handScale);
+            drawPalmHand(pose.rightHandX, pose.rightHandY, pose.aimAngle + Math.PI / 2 - pose.throwSwing, true, handScale);
 
             ctx.restore();
         }
@@ -776,6 +770,23 @@
                 } else {
                     ctx.fillText("💣", item.x, item.y);
                 }
+            }
+            else if (item.type === "rascheska") {
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                item.rotation = (item.rotation || 0) + (item.rotationSpeed || 0.12);
+                ctx.rotate(item.rotation);
+                if (rascheskaImg.complete && rascheskaImg.naturalWidth !== 0) {
+                    let imgAspect = rascheskaImg.naturalWidth / rascheskaImg.naturalHeight;
+                    let drawH = 38;
+                    let drawW = drawH * imgAspect;
+                    ctx.drawImage(rascheskaImg, Math.round(-drawW / 2), Math.round(-drawH / 2), drawW, drawH);
+                } else {
+                    ctx.font = "32px Arial";
+                    ctx.textAlign = "center";
+                    ctx.fillText("🪮", 0, 10);
+                }
+                ctx.restore();
             }
             else if (item.type === "shield") ctx.fillText("🛡", item.x, item.y);
             else if (item.type === "helmet") ctx.fillText("🪖", item.x, item.y);
@@ -1564,6 +1575,7 @@
                         else if (rand >= 0.31 && rand < 0.37 && !hasShield) type = "shield";
                         else if (rand >= 0.37 && rand < 0.43 && !hasHelmet) type = "helmet";
                         else if (rand >= 0.43 && rand < 0.51) type = "bomb";
+                        else if (bossHp < 800 && rand >= 0.51 && rand < 0.72) type = "rascheska";
                         else type = "blood";
                     } else if (bossState === "active" && currentBoss === "rita") {
                         if (rand < 0.38) type = "boss_fist"; 
@@ -1608,6 +1620,8 @@
                     let dropRotSpeed = 0;
                     if ((type === "blood" || type === "drop1") && Math.random() < 0.55) {
                         dropRotSpeed = (Math.random() < 0.5 ? -1 : 1) * (0.04 + Math.random() * 0.07);
+                    } else if (type === "rascheska") {
+                        dropRotSpeed = (Math.random() < 0.5 ? -1 : 1) * (0.10 + Math.random() * 0.08);
                     }
 
                     items.push({
