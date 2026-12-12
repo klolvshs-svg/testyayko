@@ -778,13 +778,13 @@
                 ctx.rotate(item.rotation);
                 if (rascheskaImg.complete && rascheskaImg.naturalWidth !== 0) {
                     let imgAspect = rascheskaImg.naturalWidth / rascheskaImg.naturalHeight;
-                    let drawH = 53;
+                    let drawH = 69;
                     let drawW = drawH * imgAspect;
                     ctx.drawImage(rascheskaImg, Math.round(-drawW / 2), Math.round(-drawH / 2), drawW, drawH);
                 } else {
-                    ctx.font = "45px Arial";
+                    ctx.font = "59px Arial";
                     ctx.textAlign = "center";
-                    ctx.fillText("🪮", 0, 14);
+                    ctx.fillText("🪮", 0, 18);
                 }
                 ctx.restore();
             }
@@ -1024,9 +1024,14 @@
                     bossSpeedX *= -1;
                 }
 
-                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 вытягивает руки и кидает капли без взрывов, пока HP > 800; при возврате >= 900 руки убираются через 10 сек с плавным втягиванием
+                // ЭКСКЛЮЗИВ ГЕЛИ: при 800 <= HP < 900 вытягивает руки и кидает капли без взрывов; при HP < 800 плавно убирает руки анимацией втягивания
                 if (currentBoss === "gelya") {
-                    if (bossHp < 900) {
+                    if (bossHp < 800) {
+                        gelyaHealRecoveryAt = 0;
+                        if (gelyaArmsDeployed && gelyaRetractStartTime === 0) {
+                            gelyaRetractStartTime = now;
+                        }
+                    } else if (bossHp < 900) {
                         gelyaHealRecoveryAt = 0;
                         gelyaRetractStartTime = 0;
                         if (!gelyaArmsDeployed) {
@@ -1043,7 +1048,7 @@
                     }
 
                     const emergeElapsed = gelyaArmPhaseStartTime > 0 ? (now - gelyaArmPhaseStartTime) : 0;
-                    if (bossHp < 900 && bossHp > 800 && gelyaArmsDeployed && gelyaRetractStartTime === 0 && emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 850) {
+                    if (bossHp < 900 && bossHp >= 800 && gelyaArmsDeployed && gelyaRetractStartTime === 0 && emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 850) {
                         lastGelyaArmShotTime = now;
                         gelyaThrowAnimStartTime = now;
                         const pose = getGelyaHandPositions(bossX, bossY, now);
