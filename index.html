@@ -709,23 +709,6 @@
             ctx.restore();
         }
 
-        function spawnScatterTongues(originX, originY) {
-            const offsets = [-34, -17, 0, 17, 34];
-            offsets.forEach((dx, idx) => {
-                const speed = 2.6 + (idx % 2) * 0.55;
-                items.push({
-                    x: Math.max(24, Math.min(W - 24, originX + dx)),
-                    y: Math.max(24, Math.min(H - 60, originY)),
-                    vx: dx * 0.035,
-                    vy: speed,
-                    speed: speed,
-                    rotation: dx * 0.012,
-                    rotationSpeed: (idx - 2) * 0.035,
-                    type: "gelya_mini_tongue"
-                });
-            });
-        }
-
         function drawSingleItem(item) {
             ctx.font = "35px Arial";
             ctx.textAlign = "center";
@@ -819,17 +802,6 @@
             }
             else if (item.type === "gelya_18_plus") drawCrossed18Plus(item.x, item.y, 34);
             else if (item.type === "gelya_tongue") ctx.fillText("👅", item.x, item.y);
-            else if (item.type === "gelya_mini_tongue") {
-                ctx.save();
-                ctx.translate(item.x, item.y);
-                item.rotation = (item.rotation || 0) + (item.rotationSpeed || 0);
-                ctx.rotate(item.rotation);
-                ctx.font = "20px Arial";
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText("👅", 0, 0);
-                ctx.restore();
-            }
             else if (item.type === "snow") ctx.fillText("❄️", item.x, item.y);
             else if (item.type === "egg20") ctx.fillText("🥚", item.x, item.y);
             else if (item.type === "boss_fist") ctx.fillText("✊", item.x, item.y);
@@ -1032,7 +1004,7 @@
                     bossSpeedX *= -1;
                 }
 
-                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 вытягивает руки и кидает капли, взрывающиеся на полпути в языки; при возврате >= 900 руки убираются через 10 сек с плавным втягиванием
+                // ЭКСКЛЮЗИВ ГЕЛИ: при HP < 900 вытягивает руки и кидает капли без взрывов, пока HP > 800; при возврате >= 900 руки убираются через 10 сек с плавным втягиванием
                 if (currentBoss === "gelya") {
                     if (bossHp < 900) {
                         gelyaHealRecoveryAt = 0;
@@ -1051,7 +1023,7 @@
                     }
 
                     const emergeElapsed = gelyaArmPhaseStartTime > 0 ? (now - gelyaArmPhaseStartTime) : 0;
-                    if (gelyaArmsDeployed && gelyaRetractStartTime === 0 && emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 850) {
+                    if (bossHp < 900 && bossHp > 800 && gelyaArmsDeployed && gelyaRetractStartTime === 0 && emergeElapsed >= 3500 && now - lastGelyaArmShotTime >= 850) {
                         lastGelyaArmShotTime = now;
                         gelyaThrowAnimStartTime = now;
                         const pose = getGelyaHandPositions(bossX, bossY, now);
@@ -1067,9 +1039,6 @@
                             items.push({
                                 x: origin.x,
                                 y: origin.y,
-                                startX: origin.x,
-                                startY: origin.y,
-                                targetDist: distToTarget * 0.5,
                                 vx: (dx / distToTarget) * shotSpeed,
                                 vy: (dy / distToTarget) * shotSpeed,
                                 speed: shotSpeed,
@@ -1739,14 +1708,6 @@
                     } else if (item.subType === "gelya_arm_blood") {
                         item.x += (item.vx || 0);
                         item.y += (item.vy || 0);
-                        const traveled = Math.hypot(item.x - (item.startX || item.x), item.y - (item.startY || item.y));
-                        if (traveled >= (item.targetDist || 150)) {
-                            const scatterX = Math.max(30, Math.min(W - 30, item.x));
-                            const scatterY = Math.max(40, Math.min(H - 120, item.y));
-                            spawnScatterTongues(scatterX, scatterY);
-                            items.splice(i, 1);
-                            continue;
-                        }
                     } else {
                         item.y += (item.speed || item.vy || 4);
                         if (item.vx) item.x += item.vx;
@@ -1823,14 +1784,6 @@
 
                     if (item.type === "gelya_tongue") {
                         flyingGelyaTongues.push({ x: player.x, y: player.y, speed: 14 });
-                        items.splice(i, 1);
-                        continue;
-                    }
-
-                    if (item.type === "gelya_mini_tongue") {
-                        if (currentBoss === "gelya" && bossState === "active") {
-                            bossHp = Math.min(bossMaxHp, bossHp + 5);
-                        }
                         items.splice(i, 1);
                         continue;
                     }
